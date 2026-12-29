@@ -241,6 +241,7 @@
     <button class="nav-btn" data-view="tickets" title="Tickets"><i class="fa-solid fa-ticket"></i><span data-t="nav_tickets">تذاكر</span><span id="ticketBadge" class="nav-badge hidden">0</span></button>
     <button class="nav-btn" data-view="items" title="Items"><i class="fa-solid fa-box-open"></i><span data-t="nav_items">الأصناف</span></button>
     <button class="nav-btn" data-view="customers" title="Customers"><i class="fa-solid fa-users"></i><span data-t="nav_customers">العملاء</span></button>
+    <button class="nav-btn admin-only" data-view="suppliers" title="Suppliers"><i class="fa-solid fa-truck-field"></i><span data-t="nav_suppliers">الموردين</span></button>
     <button class="nav-btn" data-view="reports" title="Reports"><i class="fa-solid fa-chart-line"></i><span data-t="nav_reports">التقارير</span></button>
     <button class="nav-btn admin-only" data-view="settings" title="Settings"><i class="fa-solid fa-gear"></i><span data-t="nav_settings">الإعدادات</span></button>
     <div class="flex-1"></div>
@@ -383,6 +384,58 @@
             </thead>
             <tbody id="customersTbody"></tbody>
           </table>
+        </div>
+      </div>
+
+      <!-- ============ SUPPLIERS & PURCHASE ORDERS VIEW ============ -->
+      <div data-view="suppliers" class="absolute inset-0 flex flex-col p-6 overflow-hidden">
+        <div class="flex items-center justify-between mb-4 flex-shrink-0 gap-3 flex-wrap">
+          <h2 class="text-xl font-extrabold" data-t="suppliers_title">الموردين وأوامر الشراء</h2>
+          <div class="flex gap-2">
+            <button id="supTabBtn" class="px-4 py-2 rounded-xl text-sm font-bold bg-ink-900 dark:bg-brand-600 text-white" data-t="tab_suppliers">الموردين</button>
+            <button id="poTabBtn" class="px-4 py-2 rounded-xl text-sm font-bold bg-gray-200 dark:bg-ink-700 text-gray-700 dark:text-gray-300" data-t="tab_purchase_orders">أوامر الشراء</button>
+          </div>
+        </div>
+
+        <div id="suppliersSubView" class="flex-1 flex flex-col overflow-hidden">
+          <div class="flex justify-end mb-3">
+            <button id="addSupplierBtn" class="px-4 py-2.5 rounded-xl bg-ink-900 dark:bg-brand-600 text-white text-sm font-bold flex items-center gap-2 hover:opacity-90"><i class="fa-solid fa-plus"></i><span data-t="add_supplier">إضافة مورد</span></button>
+          </div>
+          <div class="flex-1 overflow-auto rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-ink-800">
+            <table class="w-full text-sm">
+              <thead class="sticky top-0 bg-gray-50 dark:bg-ink-700 text-[11px] uppercase text-gray-400 font-bold">
+                <tr>
+                  <th class="p-3 text-start" data-t="col_name">الاسم</th>
+                  <th class="p-3 text-start" data-t="col_phone">الهاتف</th>
+                  <th class="p-3 text-start" data-t="col_supplier_note">ملاحظات</th>
+                  <th class="p-3 text-start" data-t="col_actions">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="suppliersTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="poSubView" class="flex-1 flex-col overflow-hidden hidden">
+          <div class="flex justify-end mb-3">
+            <button id="addPoBtn" class="px-4 py-2.5 rounded-xl bg-ink-900 dark:bg-brand-600 text-white text-sm font-bold flex items-center gap-2 hover:opacity-90"><i class="fa-solid fa-plus"></i><span data-t="new_po">أمر شراء جديد</span></button>
+          </div>
+          <div class="flex-1 overflow-auto rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-ink-800">
+            <table class="w-full text-sm">
+              <thead class="sticky top-0 bg-gray-50 dark:bg-ink-700 text-[11px] uppercase text-gray-400 font-bold">
+                <tr>
+                  <th class="p-3 text-start" data-t="col_po_number">الرقم</th>
+                  <th class="p-3 text-start" data-t="col_supplier">المورد</th>
+                  <th class="p-3 text-start" data-t="col_po_items">عدد الأصناف</th>
+                  <th class="p-3 text-start" data-t="col_po_total">الإجمالي</th>
+                  <th class="p-3 text-start" data-t="col_status">الحالة</th>
+                  <th class="p-3 text-start" data-t="col_po_date">التاريخ</th>
+                  <th class="p-3 text-start" data-t="col_actions">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="poTbody"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -592,6 +645,61 @@
     <div class="modal-actions">
       <button class="btn-cancel" id="customerCancelBtn" data-t="cancel">إلغاء</button>
       <button class="btn-confirm" id="customerSaveBtn" data-t="save">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Supplier add/edit modal -->
+<div class="modal-overlay" id="supplierModalOverlay">
+  <div class="modal max-w-sm">
+    <h3 id="supplierModalTitle" data-t="add_supplier">إضافة مورد</h3>
+    <div class="field"><label data-t="col_name">الاسم</label><input class="inp" id="fSupName"></div>
+    <div class="field"><label data-t="col_phone">الهاتف</label><input class="inp" id="fSupPhone"></div>
+    <div class="field"><label data-t="col_supplier_note">ملاحظات</label><input class="inp" id="fSupNote"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="supplierCancelBtn" data-t="cancel">إلغاء</button>
+      <button class="btn-confirm" id="supplierSaveBtn" data-t="save">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Purchase Order create modal -->
+<div class="modal-overlay" id="poModalOverlay">
+  <div class="modal max-w-lg">
+    <h3 data-t="new_po">أمر شراء جديد</h3>
+    <div class="field">
+      <label data-t="col_supplier">المورد</label>
+      <select class="inp" id="fPoSupplier"></select>
+    </div>
+    <div class="field">
+      <label data-t="add_po_item">إضافة صنف</label>
+      <div class="flex gap-2">
+        <select class="inp flex-1" id="fPoProduct"></select>
+        <input class="inp w-20" type="number" min="1" id="fPoQty" value="1">
+        <input class="inp w-24" type="number" min="0" step="0.01" id="fPoCost" placeholder="التكلفة">
+        <button class="btn-confirm px-3" id="poAddItemBtn" type="button"><i class="fa-solid fa-plus"></i></button>
+      </div>
+    </div>
+    <div id="poItemsList" class="space-y-1 max-h-48 overflow-y-auto mb-2 text-sm"></div>
+    <div class="flex justify-between font-bold text-sm mb-3">
+      <span data-t="col_po_total">الإجمالي</span>
+      <span id="poTotalLabel">0.00</span>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="poCancelBtn" data-t="cancel">إلغاء</button>
+      <button class="btn-confirm" id="poSaveBtn" data-t="save">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Purchase Order details / receive modal -->
+<div class="modal-overlay" id="poDetailsModalOverlay">
+  <div class="modal max-w-lg">
+    <h3 data-t="po_details_title">تفاصيل أمر الشراء</h3>
+    <div id="poDetailsBody" class="text-sm space-y-2 max-h-80 overflow-y-auto"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="poDetailsCloseBtn" data-t="close">إغلاق</button>
+      <button class="btn-confirm" id="poReceiveBtn" data-t="receive_po">استلام الأصناف</button>
     </div>
   </div>
 </div>
@@ -882,7 +990,15 @@ const T = {
     redeem_points:"استخدام نقاط الولاء", points_available:"نقطة متاحة", no_points_available:"لا توجد نقاط كافية لدى هذا العميل",
     points_earned_label:"نقاط مكتسبة", points_redeemed_label:"نقاط مستخدمة",
     points_per_currency_label:"نقاط لكل وحدة عملة تُنفق", point_value_label:"قيمة النقطة الواحدة عند الاستبدال (عملة)",
-    loyalty_settings_title:"إعدادات نقاط الولاء"
+    loyalty_settings_title:"إعدادات نقاط الولاء",
+    nav_suppliers:"الموردين", suppliers_title:"الموردين وأوامر الشراء", tab_suppliers:"الموردين",
+    tab_purchase_orders:"أوامر الشراء", add_supplier:"إضافة مورد", col_supplier_note:"ملاحظات",
+    col_supplier:"المورد", new_po:"أمر شراء جديد", add_po_item:"إضافة صنف", col_po_number:"الرقم",
+    col_po_items:"عدد الأصناف", col_po_total:"الإجمالي", col_po_date:"التاريخ",
+    po_status_pending:"قيد الانتظار", po_status_received:"تم الاستلام", po_details_title:"تفاصيل أمر الشراء",
+    receive_po:"استلام الأصناف", toast_po_received:"تم استلام الأصناف وتحديث المخزون",
+    confirm_delete_supplier:"حذف هذا المورد؟", select_supplier_warn:"اختر موردًا", select_product_warn:"اختر صنفًا",
+    po_empty_warn:"أضف صنفًا واحدًا على الأقل", no_suppliers:"لا يوجد موردين بعد", no_purchase_orders:"لا توجد أوامر شراء بعد"
   },
   en:{
     login_sub:"Pick your name and enter your PIN", choose_other:"Choose another employee",
@@ -953,7 +1069,15 @@ const T = {
     redeem_points:"Redeem Loyalty Points", points_available:"pts available", no_points_available:"This customer doesn't have enough points",
     points_earned_label:"Points Earned", points_redeemed_label:"Points Redeemed",
     points_per_currency_label:"Points per currency unit spent", point_value_label:"Point redemption value (currency)",
-    loyalty_settings_title:"Loyalty Points Settings"
+    loyalty_settings_title:"Loyalty Points Settings",
+    nav_suppliers:"Suppliers", suppliers_title:"Suppliers & Purchase Orders", tab_suppliers:"Suppliers",
+    tab_purchase_orders:"Purchase Orders", add_supplier:"Add Supplier", col_supplier_note:"Notes",
+    col_supplier:"Supplier", new_po:"New Purchase Order", add_po_item:"Add Item", col_po_number:"Number",
+    col_po_items:"Items", col_po_total:"Total", col_po_date:"Date",
+    po_status_pending:"Pending", po_status_received:"Received", po_details_title:"Purchase Order Details",
+    receive_po:"Receive Items", toast_po_received:"Items received and stock updated",
+    confirm_delete_supplier:"Delete this supplier?", select_supplier_warn:"Select a supplier", select_product_warn:"Select a product",
+    po_empty_warn:"Add at least one item", no_suppliers:"No suppliers yet", no_purchase_orders:"No purchase orders yet"
   }
 };
 
@@ -991,6 +1115,8 @@ let customers = ls_get('posp_customers', []);
 let tickets = ls_get('posp_tickets', []);
 let shifts = ls_get('posp_shifts', []);
 let currentShift = ls_get('posp_current_shift', null);
+let suppliers = ls_get('posp_suppliers', []);
+let purchaseOrders = ls_get('posp_purchase_orders', []);
 
 function saveSettings(){ ls_set('posp_settings', settings); }
 function saveEmployees(){ ls_set('posp_employees', employees); }
@@ -1000,6 +1126,8 @@ function saveCustomers(){ ls_set('posp_customers', customers); }
 function saveTickets(){ ls_set('posp_tickets', tickets); }
 function saveShifts(){ ls_set('posp_shifts', shifts); }
 function saveCurrentShift(){ ls_set('posp_current_shift', currentShift); }
+function saveSuppliers(){ ls_set('posp_suppliers', suppliers); }
+function savePurchaseOrders(){ ls_set('posp_purchase_orders', purchaseOrders); }
 
 /* ---------- Global state ---------- */
 let lang = localStorage.getItem('posp_lang') || 'ar';
@@ -1259,6 +1387,7 @@ document.querySelectorAll('.nav-btn[data-view]').forEach(btn=>{
     if(view==='tickets') renderTickets();
     if(view==='items') renderItemsTable();
     if(view==='customers') renderCustomersTable();
+    if(view==='suppliers') { renderSuppliersTable(); renderPoTable(); }
     if(view==='reports') renderReports();
     if(view==='settings') renderSettings();
   });
@@ -2196,6 +2325,204 @@ document.getElementById('customerSaveBtn').addEventListener('click', ()=>{
   saveCustomers(); customerModalOverlay.classList.remove('active');
   renderCustomersTable();
   toast(t('toast_saved'),'success');
+});
+
+/* ======================================================================
+   SUPPLIERS & PURCHASE ORDERS
+   ====================================================================== */
+document.getElementById('supTabBtn').addEventListener('click', ()=>{
+  document.getElementById('supTabBtn').className = 'px-4 py-2 rounded-xl text-sm font-bold bg-ink-900 dark:bg-brand-600 text-white';
+  document.getElementById('poTabBtn').className = 'px-4 py-2 rounded-xl text-sm font-bold bg-gray-200 dark:bg-ink-700 text-gray-700 dark:text-gray-300';
+  document.getElementById('suppliersSubView').classList.remove('hidden');
+  document.getElementById('suppliersSubView').classList.add('flex');
+  document.getElementById('poSubView').classList.add('hidden');
+  document.getElementById('poSubView').classList.remove('flex');
+});
+document.getElementById('poTabBtn').addEventListener('click', ()=>{
+  document.getElementById('poTabBtn').className = 'px-4 py-2 rounded-xl text-sm font-bold bg-ink-900 dark:bg-brand-600 text-white';
+  document.getElementById('supTabBtn').className = 'px-4 py-2 rounded-xl text-sm font-bold bg-gray-200 dark:bg-ink-700 text-gray-700 dark:text-gray-300';
+  document.getElementById('poSubView').classList.remove('hidden');
+  document.getElementById('poSubView').classList.add('flex');
+  document.getElementById('suppliersSubView').classList.add('hidden');
+  document.getElementById('suppliersSubView').classList.remove('flex');
+});
+
+function renderSuppliersTable(){
+  const tbody = document.getElementById('suppliersTbody');
+  tbody.innerHTML = suppliers.map(s=>`
+    <tr class="border-b border-gray-100 dark:border-white/5" data-id="${s.id}">
+      <td class="p-3 font-semibold">${escapeHtml(s.name)}</td>
+      <td class="p-3 text-gray-500">${escapeHtml(s.phone||'—')}</td>
+      <td class="p-3 text-gray-500">${escapeHtml(s.note||'—')}</td>
+      <td class="p-3"><button class="del-sup-btn w-8 h-8 rounded-lg bg-red-50 dark:bg-red-500/10 text-red-500"><i class="fa-solid fa-trash text-xs"></i></button></td>
+    </tr>`).join('') || `<tr><td colspan="4" class="text-center text-gray-400 py-10">${t('no_suppliers')}</td></tr>`;
+  tbody.querySelectorAll('tr[data-id]').forEach(tr=>{
+    const id = tr.getAttribute('data-id');
+    tr.querySelector('.del-sup-btn').addEventListener('click', ()=>{
+      showConfirm(t('confirm_delete_supplier'), ()=>{
+        suppliers = suppliers.filter(s=>s.id!==id); saveSuppliers(); renderSuppliersTable();
+        toast(t('toast_deleted'),'success');
+      });
+    });
+  });
+}
+const supplierModalOverlay = document.getElementById('supplierModalOverlay');
+document.getElementById('addSupplierBtn').addEventListener('click', ()=>{
+  document.getElementById('fSupName').value=''; document.getElementById('fSupPhone').value=''; document.getElementById('fSupNote').value='';
+  supplierModalOverlay.classList.add('active');
+});
+document.getElementById('supplierCancelBtn').addEventListener('click', ()=>supplierModalOverlay.classList.remove('active'));
+document.getElementById('supplierSaveBtn').addEventListener('click', ()=>{
+  const name = document.getElementById('fSupName').value.trim();
+  const phone = document.getElementById('fSupPhone').value.trim();
+  const note = document.getElementById('fSupNote').value.trim();
+  if(!name) return;
+  suppliers.push({ id:'sup'+Date.now(), name, phone, note });
+  saveSuppliers(); supplierModalOverlay.classList.remove('active');
+  renderSuppliersTable();
+  toast(t('toast_saved'),'success');
+});
+
+/* ---- Purchase Orders ---- */
+let poDraftItems = [];
+
+function poProductName(p){ return lang==='ar' ? p.name_ar : p.name_en; }
+
+function populatePoSelects(){
+  const supSel = document.getElementById('fPoSupplier');
+  supSel.innerHTML = suppliers.map(s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+  const prodSel = document.getElementById('fPoProduct');
+  prodSel.innerHTML = products.map(p=>`<option value="${p.id}">${escapeHtml(poProductName(p))}</option>`).join('');
+}
+
+function renderPoDraftItems(){
+  const wrap = document.getElementById('poItemsList');
+  wrap.innerHTML = poDraftItems.map((it,idx)=>{
+    const p = products.find(x=>x.id===it.productId);
+    return `<div class="flex items-center justify-between gap-2 bg-gray-50 dark:bg-ink-700 rounded-lg px-3 py-2">
+      <span class="flex-1">${escapeHtml(p?poProductName(p):'?')} × ${it.qty}</span>
+      <span class="num-font">${money(it.qty*it.cost)}</span>
+      <button class="po-remove-item-btn text-red-500" data-idx="${idx}"><i class="fa-solid fa-xmark"></i></button>
+    </div>`;
+  }).join('') || `<div class="text-center text-gray-400 py-4 text-xs">—</div>`;
+  wrap.querySelectorAll('.po-remove-item-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      poDraftItems.splice(Number(btn.getAttribute('data-idx')),1);
+      renderPoDraftItems(); updatePoTotalLabel();
+    });
+  });
+}
+function updatePoTotalLabel(){
+  const total = poDraftItems.reduce((a,it)=>a+it.qty*it.cost,0);
+  document.getElementById('poTotalLabel').textContent = money(total);
+}
+
+const poModalOverlay = document.getElementById('poModalOverlay');
+document.getElementById('addPoBtn').addEventListener('click', ()=>{
+  if(suppliers.length===0){ toast(t('select_supplier_warn'),'error'); return; }
+  poDraftItems = [];
+  populatePoSelects();
+  document.getElementById('fPoQty').value = 1;
+  document.getElementById('fPoCost').value = '';
+  renderPoDraftItems(); updatePoTotalLabel();
+  poModalOverlay.classList.add('active');
+});
+document.getElementById('poCancelBtn').addEventListener('click', ()=>poModalOverlay.classList.remove('active'));
+
+document.getElementById('poAddItemBtn').addEventListener('click', ()=>{
+  const productId = document.getElementById('fPoProduct').value;
+  const qty = Math.max(1, parseInt(document.getElementById('fPoQty').value)||1);
+  const cost = Math.max(0, parseFloat(document.getElementById('fPoCost').value)||0);
+  if(!productId){ toast(t('select_product_warn'),'error'); return; }
+  const existing = poDraftItems.find(it=>it.productId===productId);
+  if(existing){ existing.qty += qty; existing.cost = cost || existing.cost; }
+  else poDraftItems.push({ productId, qty, cost });
+  renderPoDraftItems(); updatePoTotalLabel();
+  document.getElementById('fPoQty').value = 1;
+  document.getElementById('fPoCost').value = '';
+});
+
+document.getElementById('poSaveBtn').addEventListener('click', ()=>{
+  const supplierId = document.getElementById('fPoSupplier').value;
+  if(!supplierId){ toast(t('select_supplier_warn'),'error'); return; }
+  if(poDraftItems.length===0){ toast(t('po_empty_warn'),'error'); return; }
+  const poNumber = 'PO-' + String(purchaseOrders.length+1).padStart(4,'0');
+  purchaseOrders.push({
+    id:'po'+Date.now(), poNumber, supplierId, status:'pending',
+    items: poDraftItems.map(it=>({...it})), createdAt: Date.now(), receivedAt:null
+  });
+  savePurchaseOrders();
+  poModalOverlay.classList.remove('active');
+  renderPoTable();
+  toast(t('toast_saved'),'success');
+});
+
+function renderPoTable(){
+  const tbody = document.getElementById('poTbody');
+  tbody.innerHTML = purchaseOrders.slice().sort((a,b)=>b.createdAt-a.createdAt).map(po=>{
+    const sup = suppliers.find(s=>s.id===po.supplierId);
+    const total = po.items.reduce((a,it)=>a+it.qty*it.cost,0);
+    const itemCount = po.items.reduce((a,it)=>a+it.qty,0);
+    const statusCls = po.status==='received' ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10' : 'bg-amber-50 text-amber-600 dark:bg-amber-500/10';
+    const statusLabel = po.status==='received' ? t('po_status_received') : t('po_status_pending');
+    return `<tr class="border-b border-gray-100 dark:border-white/5 po-row cursor-pointer" data-id="${po.id}">
+      <td class="p-3 font-semibold">${po.poNumber}</td>
+      <td class="p-3">${sup?escapeHtml(sup.name):'—'}</td>
+      <td class="p-3">${itemCount}</td>
+      <td class="p-3 num-font">${money(total)}</td>
+      <td class="p-3"><span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${statusCls}">${statusLabel}</span></td>
+      <td class="p-3 text-gray-500 text-xs">${new Date(po.createdAt).toLocaleDateString(lang==='ar'?'ar-EG':'en-US')}</td>
+      <td class="p-3"><button class="view-po-btn text-xs px-2 py-1 rounded bg-gray-100 dark:bg-ink-700">${t('view_details')}</button></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" class="text-center text-gray-400 py-10">${t('no_purchase_orders')}</td></tr>`;
+  tbody.querySelectorAll('tr[data-id]').forEach(tr=>{
+    const id = tr.getAttribute('data-id');
+    tr.querySelector('.view-po-btn').addEventListener('click', ()=> openPoDetails(id));
+  });
+}
+
+let currentPoId = null;
+function openPoDetails(id){
+  const po = purchaseOrders.find(p=>p.id===id);
+  if(!po) return;
+  currentPoId = id;
+  const sup = suppliers.find(s=>s.id===po.supplierId);
+  const total = po.items.reduce((a,it)=>a+it.qty*it.cost,0);
+  const rows = po.items.map(it=>{
+    const p = products.find(x=>x.id===it.productId);
+    return `<div class="flex justify-between border-b border-gray-100 dark:border-white/5 pb-1">
+      <span>${p?escapeHtml(poProductName(p)):'?'} × ${it.qty}</span>
+      <span class="num-font">${money(it.qty*it.cost)}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('poDetailsBody').innerHTML = `
+    <div class="flex justify-between font-bold"><span>${t('col_supplier')}</span><span>${sup?escapeHtml(sup.name):'—'}</span></div>
+    <div class="flex justify-between"><span>${t('col_po_number')}</span><span>${po.poNumber}</span></div>
+    <div class="flex justify-between"><span>${t('status_label')}</span><span>${po.status==='received'?t('po_status_received'):t('po_status_pending')}</span></div>
+    <hr class="border-gray-100 dark:border-white/10 my-2">
+    ${rows}
+    <hr class="border-gray-100 dark:border-white/10 my-2">
+    <div class="flex justify-between font-bold"><span>${t('col_po_total')}</span><span>${money(total)}</span></div>
+  `;
+  document.getElementById('poReceiveBtn').style.display = po.status==='received' ? 'none' : '';
+  document.getElementById('poDetailsModalOverlay').classList.add('active');
+}
+document.getElementById('poDetailsCloseBtn').addEventListener('click', ()=>{
+  document.getElementById('poDetailsModalOverlay').classList.remove('active');
+});
+document.getElementById('poReceiveBtn').addEventListener('click', ()=>{
+  const po = purchaseOrders.find(p=>p.id===currentPoId);
+  if(!po || po.status==='received') return;
+  po.items.forEach(it=>{
+    const p = products.find(x=>x.id===it.productId);
+    if(p){ p.stock = (p.stock||0) + it.qty; if(it.cost>0) p.cost = it.cost; }
+  });
+  po.status = 'received';
+  po.receivedAt = Date.now();
+  saveProducts(); savePurchaseOrders();
+  document.getElementById('poDetailsModalOverlay').classList.remove('active');
+  renderPoTable(); renderItemsTable(); renderProductGrid();
+  toast(t('toast_po_received'),'success');
 });
 
 /* ======================================================================
