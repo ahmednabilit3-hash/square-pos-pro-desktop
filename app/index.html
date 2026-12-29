@@ -546,6 +546,14 @@
             </div>
             <button id="saveLoyaltyBtn" class="btn-confirm w-full mt-2" data-t="save">حفظ</button>
           </div>
+          <div class="chart-card">
+            <h4 data-t="cloud_backup_title">النسخ الاحتياطي السحابي</h4>
+            <p class="text-xs text-gray-400 mb-3" id="lastBackupLabel" data-t="no_backup_yet">لم يتم عمل نسخة احتياطية بعد</p>
+            <div class="flex gap-2">
+              <button id="backupNowBtn" class="btn-confirm flex-1" data-t="backup_now">نسخ احتياطي الآن</button>
+              <button id="restoreBackupBtn" class="btn-cancel flex-1" data-t="restore_backup">استرجاع من السحابة</button>
+            </div>
+          </div>
           <div class="chart-card lg:col-span-2">
             <h4 data-t="shift_history_title">سجل الورديات</h4>
             <div class="overflow-x-auto">
@@ -998,7 +1006,13 @@ const T = {
     po_status_pending:"قيد الانتظار", po_status_received:"تم الاستلام", po_details_title:"تفاصيل أمر الشراء",
     receive_po:"استلام الأصناف", toast_po_received:"تم استلام الأصناف وتحديث المخزون",
     confirm_delete_supplier:"حذف هذا المورد؟", select_supplier_warn:"اختر موردًا", select_product_warn:"اختر صنفًا",
-    po_empty_warn:"أضف صنفًا واحدًا على الأقل", no_suppliers:"لا يوجد موردين بعد", no_purchase_orders:"لا توجد أوامر شراء بعد"
+    po_empty_warn:"أضف صنفًا واحدًا على الأقل", no_suppliers:"لا يوجد موردين بعد", no_purchase_orders:"لا توجد أوامر شراء بعد",
+    cloud_backup_title:"النسخ الاحتياطي السحابي", no_backup_yet:"لم يتم عمل نسخة احتياطية بعد",
+    backup_now:"نسخ احتياطي الآن", restore_backup:"استرجاع من السحابة",
+    toast_backup_success:"تم حفظ النسخة الاحتياطية بنجاح", toast_backup_fail:"فشل حفظ النسخة الاحتياطية — تحقق من الاتصال",
+    toast_restore_success:"تم الاسترجاع بنجاح، سيتم إعادة تحميل البرنامج", toast_restore_fail:"فشل الاسترجاع — لا توجد نسخة محفوظة أو تعذر الاتصال",
+    confirm_restore_backup:"سيتم استبدال كل بيانات البرنامج الحالية بالنسخة المحفوظة سحابيًا. متأكد؟",
+    last_backup_label:"آخر نسخة احتياطية"
   },
   en:{
     login_sub:"Pick your name and enter your PIN", choose_other:"Choose another employee",
@@ -1077,7 +1091,13 @@ const T = {
     po_status_pending:"Pending", po_status_received:"Received", po_details_title:"Purchase Order Details",
     receive_po:"Receive Items", toast_po_received:"Items received and stock updated",
     confirm_delete_supplier:"Delete this supplier?", select_supplier_warn:"Select a supplier", select_product_warn:"Select a product",
-    po_empty_warn:"Add at least one item", no_suppliers:"No suppliers yet", no_purchase_orders:"No purchase orders yet"
+    po_empty_warn:"Add at least one item", no_suppliers:"No suppliers yet", no_purchase_orders:"No purchase orders yet",
+    cloud_backup_title:"Cloud Backup", no_backup_yet:"No backup made yet",
+    backup_now:"Backup Now", restore_backup:"Restore from Cloud",
+    toast_backup_success:"Backup saved successfully", toast_backup_fail:"Backup failed — check your connection",
+    toast_restore_success:"Restored successfully, the app will reload", toast_restore_fail:"Restore failed — no saved backup or connection issue",
+    confirm_restore_backup:"This will replace all current app data with the cloud backup. Are you sure?",
+    last_backup_label:"Last backup"
   }
 };
 
@@ -2793,6 +2813,7 @@ function renderSettings(){
   document.getElementById('setPointValue').value = settings.pointValue;
   renderEmployeesMgmt();
   renderShiftHistory();
+  updateLastBackupLabel();
 }
 document.getElementById('saveSettingsBtn').addEventListener('click', ()=>{
   settings.storeAr = document.getElementById('setStoreAr').value.trim()||settings.storeAr;
@@ -2809,6 +2830,72 @@ document.getElementById('saveLoyaltyBtn').addEventListener('click', ()=>{
   saveSettings();
   renderCart();
   toast(t('toast_saved'),'success');
+});
+
+/* ---- Cloud Backup ---- */
+const BACKUP_SERVER_URL = "https://license-server-delta-amber.vercel.app";
+function getLicenseInfo(){
+  try{
+    const state = JSON.parse(localStorage.getItem('spos_license_state')||'null');
+    const deviceId = localStorage.getItem('spos_device_id');
+    if(state && state.key && deviceId) return {key: state.key, deviceId};
+  }catch(e){}
+  return null;
+}
+function collectBackupData(){
+  const data = {};
+  Object.keys(localStorage).forEach(k=>{
+    if(k.indexOf('posp_')===0) data[k] = localStorage.getItem(k);
+  });
+  return data;
+}
+function updateLastBackupLabel(){
+  const el = document.getElementById('lastBackupLabel');
+  if(!el) return;
+  const ts = localStorage.getItem('spos_last_backup_at');
+  el.textContent = ts
+    ? (t('last_backup_label') + ': ' + new Date(Number(ts)).toLocaleString(lang==='ar'?'ar-EG':'en-US'))
+    : t('no_backup_yet');
+}
+document.getElementById('backupNowBtn').addEventListener('click', async ()=>{
+  const info = getLicenseInfo();
+  const btn = document.getElementById('backupNowBtn');
+  if(!info){ toast(t('toast_backup_fail'),'error'); return; }
+  btn.disabled = true;
+  try{
+    const res = await fetch(BACKUP_SERVER_URL + '/api/backup', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ key: info.key, deviceId: info.deviceId, data: collectBackupData() })
+    });
+    const json = await res.json();
+    if(json.ok){
+      localStorage.setItem('spos_last_backup_at', String(Date.now()));
+      updateLastBackupLabel();
+      toast(t('toast_backup_success'),'success');
+    } else {
+      toast(t('toast_backup_fail'),'error');
+    }
+  }catch(e){ toast(t('toast_backup_fail'),'error'); }
+  btn.disabled = false;
+});
+document.getElementById('restoreBackupBtn').addEventListener('click', ()=>{
+  const info = getLicenseInfo();
+  if(!info){ toast(t('toast_restore_fail'),'error'); return; }
+  showConfirm(t('confirm_restore_backup'), async ()=>{
+    try{
+      const res = await fetch(`${BACKUP_SERVER_URL}/api/backup?key=${encodeURIComponent(info.key)}&deviceId=${encodeURIComponent(info.deviceId)}`);
+      const json = await res.json();
+      if(json.ok && json.data){
+        Object.keys(json.data).forEach(k=>{
+          if(k.indexOf('posp_')===0) localStorage.setItem(k, json.data[k]);
+        });
+        toast(t('toast_restore_success'),'success');
+        setTimeout(()=>location.reload(), 1200);
+      } else {
+        toast(t('toast_restore_fail'),'error');
+      }
+    }catch(e){ toast(t('toast_restore_fail'),'error'); }
+  });
 });
 function renderShiftHistory(){
   const tbody = document.getElementById('shiftHistoryTbody');
